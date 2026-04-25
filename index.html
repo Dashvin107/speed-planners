@@ -1,0 +1,2844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Spider Planner 🕷️</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+/* ═══════════════════════════════════════════════════
+   DESIGN TOKENS — Spider-Man Palette
+═══════════════════════════════════════════════════ */
+:root {
+  /* Core Spider-Man colours */
+  --sp-red:        #e63946;
+  --sp-red-dark:   #b71c2c;
+  --sp-red-dim:    rgba(230,57,70,0.13);
+  --sp-red-glow:   rgba(230,57,70,0.30);
+  --sp-blue:       #1d3a6e;
+  --sp-blue-light: #2a52a0;
+  --sp-blue-bright:#4a90e2;
+  --sp-gold:       #f4b942;
+  --sp-gold-dim:   rgba(244,185,66,0.15);
+
+  /* Background */
+  --bg:         #0a0b10;
+  --bg2:        #0f1118;
+  --surface:    #141720;
+  --surface-2:  #1a1e2d;
+  --surface-3:  #202436;
+
+  /* Borders */
+  --border:       rgba(255,255,255,0.07);
+  --border-hover: rgba(230,57,70,0.30);
+
+  /* Text */
+  --text:       #f0f2f8;
+  --text-sub:   #7e8aaa;
+  --text-muted: #3d4460;
+
+  /* Status */
+  --green:        #22c55e;
+  --green-dim:    rgba(34,197,94,0.13);
+  --amber:        #f59e0b;
+  --amber-dim:    rgba(245,158,11,0.13);
+  --amber-border: rgba(245,158,11,0.35);
+  --red-border:   rgba(230,57,70,0.35);
+
+  /* Subject tags */
+  --tag-math:    #60a5fa; --tag-math-bg:    rgba(96,165,250,0.10);
+  --tag-science: #34d399; --tag-science-bg: rgba(52,211,153,0.10);
+  --tag-english: #fbbf24; --tag-english-bg: rgba(251,191,36,0.10);
+  --tag-history: #f472b6; --tag-history-bg: rgba(244,114,182,0.10);
+  --tag-other:   #a78bfa; --tag-other-bg:   rgba(167,139,250,0.10);
+
+  /* Sizing */
+  --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 22px;
+  --ease: cubic-bezier(0.4,0,0.2,1);
+  --spring: cubic-bezier(0.34,1.56,0.64,1);
+
+  /* Sidebar */
+  --sidebar-w: 240px;
+}
+
+/* ═══════════════════════════════════════════════════
+   RESET
+═══════════════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+ul{list-style:none;}
+button,input,select{font-family:inherit;cursor:pointer;border:none;outline:none;}
+input{cursor:text;}
+a{color:inherit;text-decoration:none;}
+
+/* ═══════════════════════════════════════════════════
+   BODY — Spider-web background
+═══════════════════════════════════════════════════ */
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  min-height: 100vh;
+  overflow-x: hidden;
+  /* Layered Spider-Man ambient glows */
+  background-image:
+    radial-gradient(ellipse 60% 50% at 0%   0%,   rgba(230,57,70,0.07)  0%, transparent 55%),
+    radial-gradient(ellipse 50% 45% at 100% 100%,  rgba(29,58,110,0.12)  0%, transparent 55%),
+    radial-gradient(ellipse 40% 35% at 50%  50%,   rgba(10,11,16,0.9)    0%, transparent 80%);
+  background-attachment: fixed;
+}
+
+/* SVG web pattern overlay */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cg stroke='rgba(230,57,70,0.04)' stroke-width='0.8' fill='none'%3E%3Cpath d='M100 0 L100 200 M0 100 L200 100 M0 0 L200 200 M200 0 L0 200'/%3E%3Ccircle cx='100' cy='100' r='30'/%3E%3Ccircle cx='100' cy='100' r='60'/%3E%3Ccircle cx='100' cy='100' r='90'/%3E%3Ccircle cx='100' cy='100' r='120'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 200px 200px;
+  opacity: 1;
+}
+
+/* ═══════════════════════════════════════════════════
+   APP SHELL — Sidebar + Main
+═══════════════════════════════════════════════════ */
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+  position: relative;
+  z-index: 1;
+}
+
+/* ═══════════════════════════════════════════════════
+   SIDEBAR
+═══════════════════════════════════════════════════ */
+.sidebar {
+  width: var(--sidebar-w);
+  min-height: 100vh;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 24px 16px;
+  position: fixed;
+  top: 0; left: 0;
+  z-index: 100;
+  overflow-y: auto;
+  /* Subtle red left glow */
+  box-shadow: inset -1px 0 0 rgba(230,57,70,0.1), 4px 0 24px rgba(0,0,0,0.4);
+}
+
+/* Logo */
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+
+.logo-icon {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--sp-red), var(--sp-red-dark));
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  box-shadow: 0 4px 16px var(--sp-red-glow);
+  flex-shrink: 0;
+}
+
+.logo-text {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  line-height: 1.1;
+}
+.logo-text span { color: var(--sp-red); }
+
+/* Nav links */
+.nav-section-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 0 8px;
+  margin: 4px 0 6px;
+}
+
+.nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--text-sub);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  transition: all 0.2s var(--ease);
+  text-align: left;
+  margin-bottom: 2px;
+}
+.nav-btn .nav-icon { font-size: 16px; flex-shrink: 0; }
+.nav-btn:hover  { background: var(--surface-2); color: var(--text); }
+.nav-btn.active {
+  background: var(--sp-red-dim);
+  color: var(--sp-red);
+  box-shadow: inset 2px 0 0 var(--sp-red);
+}
+
+/* Streak card in sidebar */
+.streak-card {
+  margin-top: auto;
+  background: linear-gradient(135deg, rgba(230,57,70,0.12), rgba(29,58,110,0.20));
+  border: 1px solid rgba(230,57,70,0.2);
+  border-radius: var(--r-lg);
+  padding: 16px;
+  position: relative;
+  overflow: hidden;
+}
+.streak-card::before {
+  content: '🕸️';
+  position: absolute;
+  top: -8px; right: -4px;
+  font-size: 52px;
+  opacity: 0.07;
+  pointer-events: none;
+}
+.streak-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--sp-red);
+  margin-bottom: 4px;
+}
+.streak-num {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 36px;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  color: var(--text);
+  line-height: 1;
+}
+.streak-num span { color: var(--sp-red); }
+.streak-msg {
+  font-size: 11px;
+  color: var(--text-sub);
+  margin-top: 5px;
+  line-height: 1.4;
+}
+.streak-fire {
+  display: inline-block;
+  animation: fireFlicker 1.2s ease-in-out infinite alternate;
+}
+@keyframes fireFlicker {
+  from { transform: scale(1) rotate(-4deg); }
+  to   { transform: scale(1.15) rotate(4deg); }
+}
+
+/* ═══════════════════════════════════════════════════
+   MAIN CONTENT AREA
+═══════════════════════════════════════════════════ */
+.main {
+  flex: 1;
+  margin-left: var(--sidebar-w);
+  padding: 32px 36px 80px;
+  max-width: calc(100vw - var(--sidebar-w));
+}
+
+/* Panels (views) */
+.panel { display: none; animation: fadeUp 0.4s var(--ease) both; }
+.panel.active { display: block; }
+
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(14px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+/* Page header */
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.page-title {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: clamp(22px, 3.5vw, 32px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  color: var(--text);
+  line-height: 1.1;
+}
+.page-title .accent { color: var(--sp-red); }
+.page-subtitle {
+  font-size: 13px;
+  color: var(--text-sub);
+  margin-top: 4px;
+}
+
+/* ═══════════════════════════════════════════════════
+   STATS GRID
+═══════════════════════════════════════════════════ */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 16px 18px;
+  transition: border-color 0.2s, transform 0.2s var(--spring);
+  position: relative;
+  overflow: hidden;
+}
+.stat-card::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--sp-red), var(--sp-blue-light));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s var(--ease);
+}
+.stat-card:hover { border-color: var(--border-hover); transform: translateY(-2px); }
+.stat-card:hover::after { transform: scaleX(1); }
+
+.stat-card-icon { font-size: 20px; margin-bottom: 8px; }
+.stat-card-num {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  color: var(--text);
+  line-height: 1;
+}
+.stat-card-lbl {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+/* Web Progress bar */
+.web-progress-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 18px 20px;
+  margin-bottom: 24px;
+}
+.web-progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.web-progress-title {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-sub);
+}
+.web-progress-pct {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--sp-red);
+}
+.web-track {
+  height: 8px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 99px;
+  overflow: hidden;
+  position: relative;
+}
+.web-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--sp-red), var(--sp-blue-light), var(--sp-red));
+  background-size: 200% 100%;
+  animation: webShimmer 2.5s linear infinite;
+  transition: width 0.6s var(--ease);
+  box-shadow: 0 0 12px var(--sp-red-glow);
+}
+@keyframes webShimmer {
+  from { background-position: 200% 0; }
+  to   { background-position: -200% 0; }
+}
+
+/* ═══════════════════════════════════════════════════
+   INPUT CARD
+═══════════════════════════════════════════════════ */
+.input-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  padding: 20px;
+  margin-bottom: 20px;
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+.input-card:focus-within {
+  border-color: rgba(230,57,70,0.35);
+  box-shadow: 0 0 0 1px rgba(230,57,70,0.08), 0 16px 48px rgba(0,0,0,0.3);
+}
+.input-card-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+.input-row-1 { display:flex; gap:10px; margin-bottom:10px; }
+.input-row-2 { display:flex; gap:10px; align-items:center; }
+
+.field {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 11px 14px;
+  color: var(--text);
+  font-size: 13.5px;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+.field::placeholder { color: var(--text-muted); }
+.field:focus {
+  border-color: rgba(230,57,70,0.45);
+  background: rgba(230,57,70,0.04);
+  box-shadow: 0 0 0 3px rgba(230,57,70,0.08);
+}
+
+#task-input { flex:1; font-weight:500; }
+
+#tag-select {
+  appearance:none; -webkit-appearance:none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237e8aaa' stroke-width='1.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 11px center;
+  padding-right:30px; min-width:130px;
+}
+#tag-select option { background:#1a1e2d; }
+
+.due-wrap { display:flex; align-items:center; gap:7px; flex:1; }
+.due-wrap label { font-size:12px; color:var(--text-sub); white-space:nowrap; font-weight:500; }
+#due-input { flex:1; color-scheme:dark; }
+#due-input::-webkit-calendar-picker-indicator { filter:invert(0.5); cursor:pointer; }
+
+.add-btn {
+  background: linear-gradient(130deg, var(--sp-red) 0%, var(--sp-blue-light) 100%);
+  color: #fff;
+  border-radius: var(--r-md);
+  padding: 11px 22px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: opacity 0.2s, transform 0.2s var(--spring), box-shadow 0.25s;
+  box-shadow: 0 4px 18px var(--sp-red-glow);
+}
+.add-btn:hover  { opacity:.88; transform:translateY(-2px); box-shadow:0 8px 28px var(--sp-red-glow); }
+.add-btn:active { transform:scale(0.96); }
+
+/* ═══════════════════════════════════════════════════
+   FILTER BAR
+═══════════════════════════════════════════════════ */
+.filter-bar {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:14px; gap:10px; flex-wrap:wrap;
+}
+.filter-group {
+  display:flex; gap:4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  padding: 4px;
+}
+.filter-btn {
+  padding: 6px 15px;
+  border-radius: 99px;
+  background: transparent;
+  color: var(--text-sub);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 12px; font-weight: 600;
+  transition: all 0.22s var(--ease);
+}
+.filter-btn:hover { color: var(--text); }
+.filter-btn.active {
+  background: linear-gradient(130deg, var(--sp-red), var(--sp-blue-light));
+  color: #fff;
+}
+.clear-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  color: var(--text-muted);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 11px; font-weight: 600;
+  padding: 6px 14px;
+  transition: all 0.22s;
+}
+.clear-btn:hover { border-color:var(--red-border); color:var(--sp-red); background:var(--sp-red-dim); }
+
+/* ═══════════════════════════════════════════════════
+   TASK LIST & CARDS
+═══════════════════════════════════════════════════ */
+.task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Empty state */
+.empty-state { text-align:center; padding:64px 20px; }
+.empty-icon  { font-size:44px; margin-bottom:12px; opacity:0.3; animation:floatIdle 3s ease-in-out infinite; }
+@keyframes floatIdle { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+.empty-title { font-family:'Plus Jakarta Sans',sans-serif; font-size:15px; font-weight:700; color:var(--text-sub); margin-bottom:4px; }
+.empty-sub   { font-size:13px; color:var(--text-muted); }
+
+/* Task card */
+.task-item {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 14px 16px 14px 20px;
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  animation: cardIn 0.32s var(--spring) both;
+  transition: background 0.22s, border-color 0.22s, box-shadow 0.22s, transform 0.22s var(--spring), opacity 0.22s;
+  /* Drag handle cursor */
+  cursor: grab;
+}
+.task-item:active { cursor: grabbing; }
+
+@keyframes cardIn {
+  from { opacity:0; transform:translateY(12px) scale(0.98); }
+  to   { opacity:1; transform:translateY(0)    scale(1); }
+}
+
+.task-item:hover {
+  background: var(--surface-2);
+  border-color: var(--border-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 32px rgba(0,0,0,0.35);
+}
+
+/* Red left accent stripe */
+.task-item::before {
+  content:''; position:absolute;
+  left:0; top:20%; bottom:20%;
+  width:3px; border-radius:0 3px 3px 0;
+  background: linear-gradient(var(--sp-red), var(--sp-blue-light));
+  opacity:0; transition:opacity 0.22s;
+}
+.task-item:hover::before { opacity:1; }
+
+/* Status variants */
+.task-item.overdue   { border-color:var(--red-border);   background:rgba(230,57,70,0.05); }
+.task-item.overdue::before { opacity:1; background:var(--sp-red); }
+.task-item.due-today { border-color:var(--amber-border); background:rgba(245,158,11,0.04); }
+.task-item.due-today::before { opacity:1; background:var(--amber); }
+.task-item.done      { opacity:0.45; }
+.task-item.done:hover{ opacity:0.65; }
+.task-item.done .task-text { text-decoration:line-through; color:var(--text-muted); }
+
+/* Drag states */
+.task-item.dragging {
+  opacity: 0.4;
+  transform: scale(0.97);
+  border-style: dashed;
+  border-color: var(--sp-red);
+  cursor: grabbing;
+}
+.task-item.drag-over {
+  border-color: var(--sp-red);
+  box-shadow: 0 0 0 2px var(--sp-red-glow), 0 10px 32px rgba(0,0,0,0.35);
+  transform: scale(1.01);
+}
+
+/* Exit */
+.task-item.removing { animation: cardOut 0.27s var(--ease) forwards; }
+@keyframes cardOut {
+  to { opacity:0; transform:translateX(18px) scale(0.96); max-height:0; padding:0; margin:0; border:none; }
+}
+
+/* Checkbox */
+.check-btn {
+  width:22px; height:22px; border-radius:50%;
+  border:2px solid rgba(255,255,255,0.14);
+  background:transparent; flex-shrink:0; margin-top:2px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:11px; font-weight:800; color:transparent;
+  transition:all 0.22s var(--spring); cursor:pointer;
+}
+.check-btn:hover { border-color:var(--sp-red); box-shadow:0 0 0 4px var(--sp-red-dim); }
+.task-item.done .check-btn {
+  background:linear-gradient(135deg,var(--sp-red),var(--sp-blue-light));
+  border-color:transparent; color:#fff;
+  box-shadow:0 0 10px var(--sp-red-glow);
+}
+
+/* Content */
+.task-content { flex:1; min-width:0; }
+.task-text {
+  font-size:14px; font-weight:600; color:var(--text);
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  transition:color 0.22s; margin-bottom:5px;
+}
+.task-meta { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+
+/* Subject tag */
+.task-tag {
+  display:inline-flex; align-items:center; gap:4px;
+  font-size:10px; font-family:'Plus Jakarta Sans',sans-serif;
+  font-weight:700; letter-spacing:0.05em; text-transform:uppercase;
+  padding:2px 9px; border-radius:99px; border:1px solid transparent;
+}
+.tag-math    {color:var(--tag-math);   background:var(--tag-math-bg);   border-color:rgba(96,165,250,0.2);}
+.tag-science {color:var(--tag-science);background:var(--tag-science-bg);border-color:rgba(52,211,153,0.2);}
+.tag-english {color:var(--tag-english);background:var(--tag-english-bg);border-color:rgba(251,191,36,0.2);}
+.tag-history {color:var(--tag-history);background:var(--tag-history-bg);border-color:rgba(244,114,182,0.2);}
+.tag-other   {color:var(--tag-other);  background:var(--tag-other-bg);  border-color:rgba(167,139,250,0.2);}
+
+/* Due badge */
+.due-badge {
+  display:inline-flex; align-items:center; gap:4px;
+  font-size:10.5px; font-weight:600;
+  font-family:'Plus Jakarta Sans',sans-serif;
+  padding:2px 9px; border-radius:99px;
+  color:var(--text-sub); background:rgba(255,255,255,0.05); border:1px solid var(--border);
+}
+.due-badge.overdue { color:var(--sp-red); background:var(--sp-red-dim); border-color:var(--red-border); }
+.due-badge.today   { color:var(--amber);  background:var(--amber-dim);  border-color:var(--amber-border); }
+.due-badge.soon    { color:#fb923c; background:rgba(251,146,60,0.10); border-color:rgba(251,146,60,0.28); }
+
+/* Delete */
+.del-btn {
+  background:transparent; border:1px solid transparent;
+  border-radius:var(--r-sm); color:var(--text-muted);
+  width:30px; height:30px; display:flex; align-items:center; justify-content:center;
+  flex-shrink:0; font-size:14px; transition:all 0.2s var(--ease);
+  cursor:pointer; margin-top:-1px;
+}
+.del-btn:hover { background:var(--sp-red-dim); border-color:var(--red-border); color:var(--sp-red); transform:rotate(90deg); }
+
+/* ═══════════════════════════════════════════════════
+   CALENDAR VIEW
+═══════════════════════════════════════════════════ */
+.cal-header {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:20px;
+}
+.cal-nav-btn {
+  background:var(--surface-2); border:1px solid var(--border);
+  border-radius:var(--r-md); color:var(--text-sub);
+  width:36px; height:36px; display:flex; align-items:center; justify-content:center;
+  font-size:16px; transition:all 0.2s;
+}
+.cal-nav-btn:hover { border-color:var(--sp-red); color:var(--sp-red); }
+.cal-month-label {
+  font-family:'Plus Jakarta Sans',sans-serif; font-size:18px; font-weight:800;
+  letter-spacing:-0.02em; color:var(--text);
+}
+
+.cal-grid {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--r-xl); overflow:hidden;
+}
+.cal-dow-row {
+  display:grid; grid-template-columns:repeat(7,1fr);
+  border-bottom:1px solid var(--border);
+}
+.cal-dow {
+  text-align:center; padding:10px 4px;
+  font-size:10.5px; font-weight:700; text-transform:uppercase;
+  letter-spacing:0.08em; color:var(--text-muted);
+}
+.cal-days-grid {
+  display:grid; grid-template-columns:repeat(7,1fr);
+}
+.cal-day {
+  min-height:72px; padding:8px 6px;
+  border-right:1px solid var(--border);
+  border-bottom:1px solid var(--border);
+  cursor:pointer; transition:background 0.2s;
+  position:relative;
+}
+.cal-day:nth-child(7n) { border-right:none; }
+.cal-day:hover { background:var(--surface-2); }
+.cal-day.other-month { opacity:0.3; }
+
+.cal-day.today .cal-day-num {
+  background:var(--sp-red); color:#fff;
+  border-radius:50%; width:24px; height:24px;
+  display:flex; align-items:center; justify-content:center;
+  font-weight:800; margin:0 auto 4px;
+}
+.cal-day.selected { background:rgba(230,57,70,0.08); }
+.cal-day.selected .cal-day-num { color:var(--sp-red); font-weight:800; }
+
+.cal-day-num {
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:12px; font-weight:600; color:var(--text-sub);
+  text-align:center; margin-bottom:4px;
+  width:24px; margin:0 auto 4px;
+}
+.cal-task-dot {
+  display:block; width:6px; height:6px;
+  border-radius:50%; margin:1px auto;
+  background:var(--sp-red);
+}
+.cal-task-dot.done-dot { background:var(--green); }
+.cal-task-dot.overdue-dot { background:var(--sp-red); animation:pulse-dot 1.5s ease-in-out infinite; }
+@keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+/* Selected day tasks */
+.cal-selected-info {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--r-lg); padding:18px; margin-top:16px;
+  animation:fadeUp 0.3s var(--ease) both;
+}
+.cal-selected-title {
+  font-family:'Plus Jakarta Sans',sans-serif; font-size:13px; font-weight:700;
+  color:var(--text-sub); margin-bottom:10px;
+  text-transform:uppercase; letter-spacing:0.08em;
+}
+.cal-task-item {
+  display:flex; align-items:center; gap:10px;
+  padding:8px 10px; border-radius:var(--r-md);
+  background:var(--surface-2); margin-bottom:6px;
+  font-size:13px;
+}
+.cal-task-item:last-child { margin-bottom:0; }
+.cal-dot-sm {
+  width:8px; height:8px; border-radius:50%;
+  flex-shrink:0;
+}
+.cal-no-tasks { font-size:13px; color:var(--text-muted); font-style:italic; }
+
+/* ═══════════════════════════════════════════════════
+   GAMIFICATION / STREAK VIEW
+═══════════════════════════════════════════════════ */
+.gamif-grid {
+  display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px;
+}
+.gamif-card {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--r-xl); padding:22px;
+  transition:border-color 0.2s, transform 0.2s var(--spring);
+}
+.gamif-card:hover { border-color:var(--border-hover); transform:translateY(-2px); }
+
+.gamif-card-title {
+  font-family:'Plus Jakarta Sans',sans-serif; font-size:11px; font-weight:700;
+  text-transform:uppercase; letter-spacing:0.1em; color:var(--text-muted);
+  margin-bottom:12px;
+}
+.big-streak {
+  font-family:'Plus Jakarta Sans',sans-serif; font-size:72px; font-weight:900;
+  letter-spacing:-0.06em; color:var(--sp-red); line-height:1;
+}
+.streak-sub { font-size:13px; color:var(--text-sub); margin-top:6px; }
+.xp-bar-wrap { margin-top:14px; }
+.xp-label { display:flex; justify-content:space-between; font-size:11px; color:var(--text-muted); margin-bottom:6px; font-weight:600; }
+.xp-track { height:10px; background:rgba(255,255,255,0.05); border-radius:99px; overflow:hidden; }
+.xp-fill {
+  height:100%; border-radius:99px;
+  background:linear-gradient(90deg, var(--sp-red), var(--sp-blue-light));
+  transition:width 0.8s var(--ease);
+  box-shadow:0 0 10px var(--sp-red-glow);
+}
+
+/* Achievement badges */
+.badges-wrap { display:flex; flex-wrap:wrap; gap:8px; }
+.badge {
+  display:inline-flex; align-items:center; gap:6px;
+  padding:6px 12px; border-radius:99px;
+  font-size:11.5px; font-weight:700;
+  font-family:'Plus Jakarta Sans',sans-serif;
+  border:1px solid transparent;
+  transition:transform 0.2s var(--spring);
+}
+.badge:hover { transform:scale(1.05); }
+.badge.earned {
+  background:rgba(230,57,70,0.12); color:var(--sp-red); border-color:rgba(230,57,70,0.25);
+}
+.badge.locked {
+  background:rgba(255,255,255,0.03); color:var(--text-muted); border-color:var(--border);
+  opacity:0.5; filter:grayscale(0.7);
+}
+
+/* Daily log table */
+.daily-log { width:100%; border-collapse:collapse; }
+.daily-log th {
+  text-align:left; padding:8px 12px;
+  font-size:10.5px; text-transform:uppercase; letter-spacing:0.08em;
+  color:var(--text-muted); border-bottom:1px solid var(--border);
+}
+.daily-log td { padding:9px 12px; font-size:13px; border-bottom:1px solid rgba(255,255,255,0.04); }
+.daily-log tr:last-child td { border-bottom:none; }
+.log-dot {
+  display:inline-block; width:8px; height:8px;
+  border-radius:50%; margin-right:6px;
+}
+
+/* Toast notification */
+.toast {
+  position:fixed; bottom:28px; right:28px;
+  background:linear-gradient(135deg, var(--sp-red-dark), var(--sp-blue));
+  color:#fff; padding:12px 20px;
+  border-radius:var(--r-lg); font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:13px; font-weight:700;
+  box-shadow:0 8px 32px rgba(0,0,0,0.5);
+  z-index:9999; opacity:0; transform:translateY(16px);
+  transition:opacity 0.3s, transform 0.3s var(--spring);
+  pointer-events:none; max-width:300px;
+}
+.toast.show { opacity:1; transform:translateY(0); }
+
+/* ═══════════════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════════════ */
+@media (max-width: 900px) {
+  :root { --sidebar-w: 64px; }
+  .sidebar { padding:16px 10px; align-items:center; }
+  .logo-text, .nav-btn span, .nav-section-label,
+  .streak-label, .streak-num, .streak-msg { display:none; }
+  .logo { justify-content:center; padding-bottom:14px; }
+  .nav-btn { justify-content:center; padding:10px; }
+  .streak-card { padding:10px 6px; }
+  .main { padding:20px 16px 60px; }
+  .stats-grid { grid-template-columns:repeat(2,1fr); }
+  .gamif-grid { grid-template-columns:1fr; }
+}
+@media (max-width:600px) {
+  .input-row-1,.input-row-2 { flex-wrap:wrap; }
+  #tag-select { flex:1; min-width:0; }
+  .due-wrap { width:100%; }
+  .add-btn { width:100%; }
+  .stats-grid { grid-template-columns:repeat(2,1fr); }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   AI STUDY ASSISTANT — all new CSS below
+   Follows existing token system (--sp-red, --surface, etc.)
+═══════════════════════════════════════════════════════════ */
+
+/* ── Upload zone ── */
+.ai-upload-zone {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  margin-bottom: 20px;
+  overflow: hidden;
+  transition: border-color 0.25s var(--ease);
+}
+.ai-upload-zone.drag-active {
+  border-color: var(--sp-red);
+  box-shadow: 0 0 0 3px var(--sp-red-glow);
+}
+
+/* ── Size warning banner ── */
+.ai-size-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 18px;
+  background: rgba(245,158,11,0.10);
+  border-bottom: 1px solid rgba(245,158,11,0.28);
+  animation: fadeUp 0.3s var(--ease) both;
+}
+.ai-size-warn-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+.ai-size-warn-msg  {
+  flex: 1;
+  font-size: 12.5px;
+  color: var(--amber);
+  line-height: 1.5;
+  font-weight: 500;
+}
+.ai-size-warn-close {
+  background: transparent;
+  border: none;
+  color: var(--amber);
+  font-size: 13px;
+  opacity: 0.7;
+  padding: 2px 4px;
+  flex-shrink: 0;
+  transition: opacity 0.2s;
+}
+.ai-size-warn-close:hover { opacity: 1; }
+
+/* ── Reading / loading state ── */
+.ai-read-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 40px 24px;
+  animation: fadeUp 0.3s var(--ease) both;
+}
+.ai-read-loader-icon {
+  font-size: 40px;
+  animation: readPulse 1.4s ease-in-out infinite;
+}
+@keyframes readPulse {
+  0%,100% { transform: scale(1);    opacity: 1;   }
+  50%      { transform: scale(1.12); opacity: 0.7; }
+}
+.ai-read-loader-info {
+  text-align: center;
+}
+.ai-read-loader-name {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 3px;
+  max-width: 380px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ai-read-loader-size {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+/* Progress bar track */
+.ai-read-progress-wrap {
+  width: min(380px, 85%);
+  height: 6px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 99px;
+  overflow: hidden;
+}
+/* Animated fill */
+.ai-read-progress-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--sp-red), var(--sp-blue-light), var(--sp-red));
+  background-size: 200% 100%;
+  animation: webShimmer 1.8s linear infinite;
+  transition: width 0.35s var(--ease);
+  box-shadow: 0 0 8px var(--sp-red-glow);
+  width: 0%;
+}
+.ai-read-loader-label {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.ai-upload-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 48px 24px;
+  cursor: pointer;
+  transition: background 0.2s var(--ease);
+}
+.ai-upload-inner:hover { background: var(--surface-2); }
+
+.ai-upload-icon {
+  font-size: 48px;
+  /* Spin-in on load */
+  animation: webSpin 0.8s var(--spring) both;
+}
+@keyframes webSpin {
+  from { transform: scale(0) rotate(-180deg); opacity:0; }
+  to   { transform: scale(1) rotate(0deg);   opacity:1; }
+}
+
+.ai-upload-title {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+.ai-upload-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* File loaded bar */
+.ai-file-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 20px;
+  background: rgba(230,57,70,0.07);
+  border-top: 1px solid var(--border);
+  animation: fadeUp 0.3s var(--ease) both;
+}
+.ai-file-icon { font-size: 18px; }
+.ai-file-name {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ai-file-size {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.ai-file-remove {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  color: var(--text-muted);
+  width: 26px; height: 26px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px;
+  transition: all 0.2s var(--ease);
+  flex-shrink: 0;
+}
+.ai-file-remove:hover {
+  border-color: var(--red-border);
+  color: var(--sp-red);
+  background: var(--sp-red-dim);
+}
+
+/* ── Shared section wrapper ── */
+.ai-notes-section,
+.ai-chat-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  margin-bottom: 20px;
+  overflow: hidden;
+  animation: fadeUp 0.35s var(--ease) both;
+}
+
+/* Section header bar */
+.ai-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255,255,255,0.02);
+}
+.ai-section-title {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-sub);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ai-regen-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  color: var(--text-muted);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 5px 12px;
+  transition: all 0.2s var(--ease);
+}
+.ai-regen-btn:hover {
+  border-color: var(--border-hover);
+  color: var(--sp-red);
+  background: var(--sp-red-dim);
+}
+.ai-regen-btn:active { transform: rotate(360deg); transition: transform 0.5s; }
+
+.ai-clear-chat-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  color: var(--text-muted);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 5px 12px;
+  transition: all 0.2s var(--ease);
+}
+.ai-clear-chat-btn:hover {
+  border-color: var(--red-border);
+  color: var(--sp-red);
+  background: var(--sp-red-dim);
+}
+
+/* ── Thinking indicator ── */
+.ai-thinking {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 20px;
+  animation: fadeUp 0.3s var(--ease) both;
+}
+.ai-think-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--sp-red);
+  animation: thinkBounce 1.2s ease-in-out infinite;
+}
+.ai-think-dot:nth-child(1) { animation-delay: 0s; }
+.ai-think-dot:nth-child(2) { animation-delay: 0.15s; }
+.ai-think-dot:nth-child(3) { animation-delay: 0.30s; }
+@keyframes thinkBounce {
+  0%,80%,100% { transform:translateY(0); opacity:0.4; }
+  40%         { transform:translateY(-6px); opacity:1; }
+}
+.ai-think-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-style: italic;
+  margin-left: 4px;
+}
+
+/* ── Generated notes body ── */
+.ai-notes-body {
+  padding: 20px;
+  max-height: 420px;
+  overflow-y: auto;
+  line-height: 1.7;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(230,57,70,0.3) transparent;
+}
+.ai-notes-body::-webkit-scrollbar { width: 5px; }
+.ai-notes-body::-webkit-scrollbar-thumb { background: rgba(230,57,70,0.25); border-radius: 99px; }
+
+/* Headings inside notes */
+.ai-note-h1 {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text);
+  letter-spacing: -0.02em;
+  margin: 20px 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ai-note-h1:first-child { margin-top: 0; }
+
+.ai-note-h2 {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--sp-red);
+  margin: 16px 0 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+/* Key point bullets */
+.ai-note-point {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: var(--r-md);
+  margin-bottom: 5px;
+  font-size: 13.5px;
+  color: var(--text);
+  background: rgba(255,255,255,0.02);
+  border: 1px solid var(--border);
+  transition: background 0.2s var(--ease);
+  animation: cardIn 0.3s var(--spring) both;
+}
+.ai-note-point:hover { background: var(--surface-2); }
+
+.ai-note-bullet {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--sp-red);
+  flex-shrink: 0;
+  margin-top: 7px;
+  box-shadow: 0 0 6px var(--sp-red-glow);
+}
+
+.ai-note-def {
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: rgba(230,57,70,0.06);
+  border-left: 3px solid var(--sp-red);
+  margin: 8px 0;
+  font-size: 13px;
+  color: var(--text-sub);
+  animation: cardIn 0.3s var(--spring) both;
+}
+
+.ai-note-summary {
+  padding: 12px 16px;
+  border-radius: var(--r-md);
+  background: rgba(42,82,160,0.10);
+  border: 1px solid rgba(42,82,160,0.25);
+  font-size: 13px;
+  color: var(--text-sub);
+  margin: 12px 0;
+  line-height: 1.7;
+}
+
+/* Stats row inside notes */
+.ai-note-stats {
+  display: flex;
+  gap: 10px;
+  margin: 12px 0;
+  flex-wrap: wrap;
+}
+.ai-note-stat {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 8px 14px;
+  flex: 1;
+  min-width: 80px;
+  text-align: center;
+}
+.ai-note-stat-num {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--sp-red);
+  letter-spacing: -0.04em;
+}
+.ai-note-stat-lbl {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* ── Chat history ── */
+.ai-chat-history {
+  min-height: 160px;
+  max-height: 380px;
+  overflow-y: auto;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(230,57,70,0.25) transparent;
+}
+.ai-chat-history::-webkit-scrollbar { width: 5px; }
+.ai-chat-history::-webkit-scrollbar-thumb { background: rgba(230,57,70,0.2); border-radius: 99px; }
+
+/* Message bubbles */
+.ai-msg {
+  display: flex;
+  gap: 10px;
+  animation: fadeUp 0.28s var(--ease) both;
+  max-width: 88%;
+}
+.ai-msg.user  { align-self: flex-end; flex-direction: row-reverse; }
+.ai-msg.bot   { align-self: flex-start; }
+
+.ai-msg-avatar {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.ai-msg.user .ai-msg-avatar {
+  background: linear-gradient(135deg, var(--sp-red), var(--sp-blue-light));
+}
+.ai-msg.bot .ai-msg-avatar {
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+}
+
+.ai-msg-bubble {
+  padding: 10px 14px;
+  border-radius: var(--r-lg);
+  font-size: 13.5px;
+  line-height: 1.65;
+  max-width: 100%;
+}
+.ai-msg.user .ai-msg-bubble {
+  background: linear-gradient(135deg, var(--sp-red-dark), var(--sp-blue));
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+.ai-msg.bot .ai-msg-bubble {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-bottom-left-radius: 4px;
+}
+
+/* Typing indicator bubble */
+.ai-msg.bot.typing .ai-msg-bubble {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 12px 16px;
+}
+
+/* Empty chat placeholder */
+.ai-chat-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 120px;
+  gap: 8px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-style: italic;
+}
+.ai-chat-empty-icon { font-size: 28px; opacity: 0.3; }
+
+/* ── Chat input row ── */
+.ai-chat-input-wrap {
+  display: flex;
+  gap: 8px;
+  padding: 14px 16px;
+  border-top: 1px solid var(--border);
+  background: rgba(255,255,255,0.01);
+}
+
+.ai-chat-input {
+  flex: 1;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 10px 14px;
+  color: var(--text);
+  font-size: 13.5px;
+  transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+.ai-chat-input::placeholder { color: var(--text-muted); }
+.ai-chat-input:focus {
+  border-color: rgba(230,57,70,0.4);
+  box-shadow: 0 0 0 3px rgba(230,57,70,0.08);
+}
+
+.ai-send-btn {
+  background: linear-gradient(135deg, var(--sp-red), var(--sp-blue-light));
+  color: #fff;
+  border-radius: var(--r-md);
+  padding: 10px 18px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: opacity 0.2s, transform 0.2s var(--spring), box-shadow 0.2s;
+  box-shadow: 0 4px 16px var(--sp-red-glow);
+}
+.ai-send-btn:hover { opacity: 0.87; transform: translateY(-1px); }
+.ai-send-btn:active { transform: scale(0.96); }
+.ai-send-btn:disabled { opacity: 0.4; pointer-events: none; }
+
+/* ── Quick-question chips ── */
+.ai-chips {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  padding: 0 16px 14px;
+}
+.ai-chip {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  color: var(--text-sub);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 5px 13px;
+  transition: all 0.2s var(--ease);
+  cursor: pointer;
+}
+.ai-chip:hover {
+  border-color: var(--border-hover);
+  color: var(--sp-red);
+  background: var(--sp-red-dim);
+  transform: translateY(-1px);
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════ APP SHELL ═══════════ -->
+<div class="app-shell">
+
+  <!-- ─── SIDEBAR ─── -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">🕷️</div>
+      <div class="logo-text">Spider<span>Planner</span></div>
+    </div>
+
+    <div class="nav-section-label">Missions</div>
+    <button class="nav-btn active" data-panel="tasks" onclick="switchPanel('tasks',this)">
+      <span class="nav-icon">📋</span>
+      <span>Task Board</span>
+    </button>
+    <button class="nav-btn" data-panel="calendar" onclick="switchPanel('calendar',this)">
+      <span class="nav-icon">📅</span>
+      <span>Calendar</span>
+    </button>
+    <button class="nav-btn" data-panel="stats" onclick="switchPanel('stats',this)">
+      <span class="nav-icon">⚡</span>
+      <span>Hero Stats</span>
+    </button>
+
+    <div class="nav-section-label">Intelligence</div>
+    <button class="nav-btn" data-panel="ai" onclick="switchPanel('ai',this)">
+      <span class="nav-icon">🧠</span>
+      <span>AI Assistant</span>
+    </button>
+
+    <!-- Streak display -->
+    <div class="streak-card" style="margin-top:auto;">
+      <div class="streak-label">🔥 Daily Streak</div>
+      <div class="streak-num"><span id="sidebar-streak">0</span>d</div>
+      <div class="streak-msg" id="sidebar-streak-msg">Keep swinging!</div>
+    </div>
+  </aside>
+
+  <!-- ─── MAIN ─── -->
+  <main class="main">
+
+    <!-- ══ PANEL: TASKS ══ -->
+    <div class="panel active" id="panel-tasks">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Mission <span class="accent">Board</span></div>
+          <div class="page-subtitle">With great power comes great responsibility.</div>
+        </div>
+      </div>
+
+      <!-- Stats grid -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-card-icon">📋</div>
+          <div class="stat-card-num" id="stat-total">0</div>
+          <div class="stat-card-lbl">Total Missions</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-icon">✅</div>
+          <div class="stat-card-num" id="stat-done">0</div>
+          <div class="stat-card-lbl">Completed</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-icon">🚨</div>
+          <div class="stat-card-num" id="stat-overdue">0</div>
+          <div class="stat-card-lbl">Overdue</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-icon">🔥</div>
+          <div class="stat-card-num" id="stat-streak">0</div>
+          <div class="stat-card-lbl">Day Streak</div>
+        </div>
+      </div>
+
+      <!-- Web progress -->
+      <div class="web-progress-wrap">
+        <div class="web-progress-header">
+          <span class="web-progress-title">🕸️ Web Progress</span>
+          <span class="web-progress-pct" id="web-pct">0%</span>
+        </div>
+        <div class="web-track">
+          <div class="web-fill" id="web-fill" style="width:0%"></div>
+        </div>
+      </div>
+
+      <!-- Input card -->
+      <div class="input-card">
+        <div class="input-card-label">🕷️ New Mission</div>
+        <div class="input-row-1">
+          <input type="text" id="task-input" class="field" placeholder="What's your next mission, hero?" maxlength="120" autocomplete="off"/>
+          <select id="tag-select" class="field">
+            <option value="other">📌 Other</option>
+            <option value="math">📐 Math</option>
+            <option value="science">🔬 Science</option>
+            <option value="english">📖 English</option>
+            <option value="history">🏛 History</option>
+          </select>
+        </div>
+        <div class="input-row-2">
+          <div class="due-wrap">
+            <label for="due-input">📅 Due:</label>
+            <input type="date" id="due-input" class="field" title="Due date (optional)"/>
+          </div>
+          <button class="add-btn" id="add-btn">⚡ Deploy</button>
+        </div>
+      </div>
+
+      <!-- Filter bar -->
+      <div class="filter-bar">
+        <div class="filter-group">
+          <button class="filter-btn active" data-filter="all">All</button>
+          <button class="filter-btn" data-filter="active">Active</button>
+          <button class="filter-btn" data-filter="done">Done</button>
+          <button class="filter-btn" data-filter="overdue">Overdue</button>
+        </div>
+        <button class="clear-btn" id="clear-btn">Clear done</button>
+      </div>
+
+      <!-- Task list -->
+      <ul class="task-list" id="task-list"></ul>
+    </div><!-- /panel-tasks -->
+
+    <!-- ══ PANEL: CALENDAR ══ -->
+    <div class="panel" id="panel-calendar">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Mission <span class="accent">Calendar</span></div>
+          <div class="page-subtitle">Plan your web across time, hero.</div>
+        </div>
+      </div>
+
+      <div class="cal-header">
+        <button class="cal-nav-btn" id="cal-prev">‹</button>
+        <div class="cal-month-label" id="cal-month-label">April 2025</div>
+        <button class="cal-nav-btn" id="cal-next">›</button>
+      </div>
+
+      <div class="cal-grid">
+        <div class="cal-dow-row">
+          <div class="cal-dow">Sun</div><div class="cal-dow">Mon</div>
+          <div class="cal-dow">Tue</div><div class="cal-dow">Wed</div>
+          <div class="cal-dow">Thu</div><div class="cal-dow">Fri</div>
+          <div class="cal-dow">Sat</div>
+        </div>
+        <div class="cal-days-grid" id="cal-days"></div>
+      </div>
+
+      <div class="cal-selected-info" id="cal-selected-info" style="display:none">
+        <div class="cal-selected-title" id="cal-selected-title">Tasks for this day</div>
+        <div id="cal-selected-tasks"></div>
+      </div>
+    </div><!-- /panel-calendar -->
+
+    <!-- ══ PANEL: HERO STATS ══ -->
+    <div class="panel" id="panel-stats">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Hero <span class="accent">Stats</span></div>
+          <div class="page-subtitle">Your Spider-Man productivity power levels.</div>
+        </div>
+      </div>
+
+      <div class="gamif-grid">
+        <!-- Streak card -->
+        <div class="gamif-card">
+          <div class="gamif-card-title">🔥 Current Streak</div>
+          <div class="big-streak" id="big-streak">0</div>
+          <div class="streak-sub" id="big-streak-msg">Complete missions daily to build your streak!</div>
+          <div class="xp-bar-wrap">
+            <div class="xp-label">
+              <span>XP to next rank</span>
+              <span id="xp-label-val">0 / 100</span>
+            </div>
+            <div class="xp-track"><div class="xp-fill" id="xp-fill" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <!-- Achievements -->
+        <div class="gamif-card">
+          <div class="gamif-card-title">🏅 Achievements</div>
+          <div class="badges-wrap" id="badges-wrap"></div>
+        </div>
+
+        <!-- Daily log -->
+        <div class="gamif-card" style="grid-column:1/-1">
+          <div class="gamif-card-title">📈 Recent Activity (Last 7 Days)</div>
+          <table class="daily-log">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Completed</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="daily-log-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div><!-- /panel-stats -->
+
+    <!-- ══ PANEL: AI STUDY ASSISTANT ══ -->
+    <div class="panel" id="panel-ai">
+      <div class="page-header">
+        <div>
+          <div class="page-title">AI Study <span class="accent">Assistant</span></div>
+          <div class="page-subtitle">Upload your notes — your personal web-crawling study AI awaits.</div>
+        </div>
+      </div>
+
+      <!-- Upload zone -->
+      <div class="ai-upload-zone" id="ai-upload-zone">
+        <input type="file" id="ai-file-input" accept=".txt,.pdf,.md,.csv,.json" style="display:none"/>
+
+        <!-- Size warning banner (shown for >5 MB or >10 MB rejection) -->
+        <div class="ai-size-warning" id="ai-size-warning" style="display:none">
+          <span class="ai-size-warn-icon">⚠️</span>
+          <span class="ai-size-warn-msg" id="ai-size-warn-msg"></span>
+          <button class="ai-size-warn-close" onclick="aiHideSizeWarning()">✕</button>
+        </div>
+
+        <!-- Normal drop target -->
+        <div class="ai-upload-inner" id="ai-upload-inner" onclick="document.getElementById('ai-file-input').click()">
+          <div class="ai-upload-icon">🕸️</div>
+          <div class="ai-upload-title">Drop your study file here</div>
+          <div class="ai-upload-sub">Supports .txt, .pdf, .md, .csv, .json · up to <strong>10 MB</strong> · click to browse</div>
+        </div>
+
+        <!-- Reading / loading state (hidden until file is being processed) -->
+        <div class="ai-read-loader" id="ai-read-loader" style="display:none">
+          <div class="ai-read-loader-icon">⏳</div>
+          <div class="ai-read-loader-info">
+            <div class="ai-read-loader-name" id="ai-read-loader-name">Reading file…</div>
+            <div class="ai-read-loader-size" id="ai-read-loader-size"></div>
+          </div>
+          <div class="ai-read-progress-wrap">
+            <div class="ai-read-progress-fill" id="ai-read-progress-fill"></div>
+          </div>
+          <div class="ai-read-loader-label">Processing — please wait…</div>
+        </div>
+
+        <!-- File info bar (hidden until file loaded) -->
+        <div class="ai-file-bar" id="ai-file-bar" style="display:none">
+          <span class="ai-file-icon">📄</span>
+          <span class="ai-file-name" id="ai-file-name">document.txt</span>
+          <span class="ai-file-size" id="ai-file-size"></span>
+          <button class="ai-file-remove" onclick="aiClearFile()" title="Remove file">✕</button>
+        </div>
+      </div>
+
+      <!-- Notes section (hidden until file loaded) -->
+      <div class="ai-notes-section" id="ai-notes-section" style="display:none">
+        <div class="ai-section-header">
+          <div class="ai-section-title">
+            <span>📝</span> Generated Notes
+          </div>
+          <button class="ai-regen-btn" onclick="aiGenerateNotes()" title="Regenerate notes">↻ Regenerate</button>
+        </div>
+        <!-- Thinking indicator -->
+        <div class="ai-thinking" id="ai-notes-thinking" style="display:none">
+          <span class="ai-think-dot"></span>
+          <span class="ai-think-dot"></span>
+          <span class="ai-think-dot"></span>
+          <span class="ai-think-label">Spider-AI is processing…</span>
+        </div>
+        <div class="ai-notes-body" id="ai-notes-body"></div>
+      </div>
+
+      <!-- Chat section (hidden until file loaded) -->
+      <div class="ai-chat-section" id="ai-chat-section" style="display:none">
+        <div class="ai-section-header">
+          <div class="ai-section-title"><span>💬</span> Doubt Assistant</div>
+          <button class="ai-clear-chat-btn" onclick="aiClearChat()">Clear chat</button>
+        </div>
+        <div class="ai-chat-history" id="ai-chat-history"></div>
+        <div class="ai-chat-input-wrap">
+          <input
+            type="text"
+            id="ai-chat-input"
+            class="ai-chat-input"
+            placeholder="Ask anything about your uploaded content…"
+            maxlength="300"
+            autocomplete="off"
+          />
+          <button class="ai-send-btn" id="ai-send-btn" onclick="aiSendMessage()">
+            <span>Send</span> ⚡
+          </button>
+        </div>
+        <!-- Quick question chips -->
+        <div class="ai-chips" id="ai-chips"></div>
+      </div>
+    </div><!-- /panel-ai -->
+
+  </main>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   STATE & STORAGE
+   Task: { id, text, tag, done, dueDate, createdAt }
+   Streak data: { currentStreak, lastCompletedDate, xp, dailyLog:{date:count} }
+═══════════════════════════════════════════════════════════════ */
+let tasks  = [];
+let filter = 'all';
+let streak = { currentStreak:0, lastCompletedDate:'', xp:0, dailyLog:{} };
+
+const STORAGE_TASKS  = 'spiderTasks_v1';
+const STORAGE_STREAK = 'spiderStreak_v1';
+
+function loadTasks() {
+  try { tasks = JSON.parse(localStorage.getItem(STORAGE_TASKS) || '[]'); } catch { tasks=[]; }
+}
+function saveTasks() { localStorage.setItem(STORAGE_TASKS, JSON.stringify(tasks)); }
+
+function loadStreak() {
+  try { streak = JSON.parse(localStorage.getItem(STORAGE_STREAK) || '{}');
+    streak.currentStreak     = streak.currentStreak     || 0;
+    streak.lastCompletedDate = streak.lastCompletedDate || '';
+    streak.xp                = streak.xp                || 0;
+    streak.dailyLog          = streak.dailyLog          || {};
+  } catch { streak = {currentStreak:0, lastCompletedDate:'', xp:0, dailyLog:{}}; }
+}
+function saveStreak() { localStorage.setItem(STORAGE_STREAK, JSON.stringify(streak)); }
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,5); }
+
+/* ═══════════════════════════════════════════════════════════════
+   DATE HELPERS
+═══════════════════════════════════════════════════════════════ */
+function todayStr() {
+  const d=new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function isOverdue(d) { return !!d && d < todayStr(); }
+function isDueToday(d){ return !!d && d === todayStr(); }
+function isDueSoon(d) {
+  if(!d) return false;
+  const diff=(new Date(d+'T00:00:00')-new Date())/86400000;
+  return diff>0 && diff<=3;
+}
+function formatDate(d) {
+  if(!d) return '';
+  return new Date(d+'T00:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+}
+function daysBetween(a,b) {
+  /* Both "YYYY-MM-DD" strings */
+  return Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/86400000);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   STREAK / GAMIFICATION
+═══════════════════════════════════════════════════════════════ */
+const BADGES = [
+  { id:'first',   icon:'🕷️',  label:'First Web',     desc:'Complete your first mission',         req: s=>s.xp>=10     },
+  { id:'streak3', icon:'🔥',  label:'On Fire',        desc:'3-day streak',                        req: s=>s.currentStreak>=3 },
+  { id:'streak7', icon:'💥',  label:'Spider Week',    desc:'7-day streak',                        req: s=>s.currentStreak>=7 },
+  { id:'xp100',   icon:'⚡',  label:'Power Surge',    desc:'Earn 100 XP',                         req: s=>s.xp>=100    },
+  { id:'xp500',   icon:'🦸',  label:'Spider-Hero',    desc:'Earn 500 XP',                         req: s=>s.xp>=500    },
+  { id:'xp1000',  icon:'🌟',  label:'Legendary',      desc:'Earn 1000 XP',                        req: s=>s.xp>=1000   },
+];
+
+const STREAK_MESSAGES = [
+  [0,  "Suit up, hero! 🕸️"],
+  [1,  "First swing! Keep going! 💪"],
+  [3,  "3 days strong — Spider Mode! 🕷️"],
+  [5,  "Five days! The city needs you! 🏙️"],
+  [7,  "One week streak! Unstoppable! 💥"],
+  [14, "Two weeks! You're a legend! 🌟"],
+  [30, "30 DAYS! Greatest hero ever! 🏆"],
+];
+
+function getStreakMessage(n) {
+  let msg = STREAK_MESSAGES[0][1];
+  for(const [min,m] of STREAK_MESSAGES) { if(n>=min) msg=m; }
+  return msg;
+}
+
+/* Called when a task is marked done */
+function recordCompletion() {
+  const today = todayStr();
+  streak.dailyLog[today] = (streak.dailyLog[today]||0)+1;
+
+  /* Streak logic */
+  if (!streak.lastCompletedDate) {
+    streak.currentStreak = 1;
+  } else {
+    const diff = daysBetween(streak.lastCompletedDate, today);
+    if (diff === 0) { /* same day — no change to streak */ }
+    else if (diff === 1) { streak.currentStreak++; }
+    else { streak.currentStreak = 1; }  /* gap — reset */
+  }
+  streak.lastCompletedDate = today;
+  streak.xp += 10;
+  saveStreak();
+
+  /* Check newly earned badges */
+  for(const b of BADGES) {
+    if(b.req(streak) && !streak['badge_'+b.id]) {
+      streak['badge_'+b.id] = true;
+      saveStreak();
+      showToast('🏅 Achievement unlocked: '+b.label+'!');
+    }
+  }
+}
+
+/* Check if streak should be reset (run on load) */
+function checkStreakDecay() {
+  if(!streak.lastCompletedDate) return;
+  const today = todayStr();
+  const diff   = daysBetween(streak.lastCompletedDate, today);
+  if(diff > 1) {
+    streak.currentStreak = 0;
+    saveStreak();
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════════════════════ */
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 3200);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   PANEL SWITCHING
+═══════════════════════════════════════════════════════════════ */
+function switchPanel(id, btn) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  if(btn) btn.classList.add('active');
+
+  if(id==='calendar') renderCalendar();
+  if(id==='stats')    renderStats();
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ADD TASK
+═══════════════════════════════════════════════════════════════ */
+const taskInput = document.getElementById('task-input');
+const tagSelect = document.getElementById('tag-select');
+const dueInput  = document.getElementById('due-input');
+const addBtn    = document.getElementById('add-btn');
+
+function addTask() {
+  const text = taskInput.value.trim();
+  if(!text) {
+    taskInput.animate(
+      [{transform:'translateX(0)'},{transform:'translateX(-7px)'},
+       {transform:'translateX(7px)'},{transform:'translateX(-4px)'},{transform:'translateX(0)'}],
+      {duration:300,easing:'ease'}
+    );
+    taskInput.style.borderColor='rgba(230,57,70,0.6)';
+    setTimeout(()=>taskInput.style.borderColor='',700);
+    return;
+  }
+  tasks.unshift({id:uid(),text,tag:tagSelect.value,done:false,dueDate:dueInput.value,createdAt:Date.now()});
+  saveTasks();
+  taskInput.value=''; dueInput.value='';
+  taskInput.focus();
+  render();
+  showToast('🕷️ Mission deployed!');
+}
+
+addBtn.addEventListener('click', addTask);
+taskInput.addEventListener('keydown', e=>{ if(e.key==='Enter') addTask(); });
+
+/* ═══════════════════════════════════════════════════════════════
+   TOGGLE / DELETE / CLEAR
+═══════════════════════════════════════════════════════════════ */
+function toggleTask(id) {
+  const t = tasks.find(t=>t.id===id);
+  if(!t) return;
+  const wasDone = t.done;
+  t.done = !t.done;
+  saveTasks();
+  if(!wasDone && t.done) {
+    /* Task just completed */
+    recordCompletion();
+    showToast('✅ Mission complete! +10 XP — '+getStreakMessage(streak.currentStreak));
+    renderSidebarStreak();
+  }
+  render();
+}
+
+function deleteTask(id) {
+  const el = document.querySelector(`[data-id="${id}"]`);
+  const doDelete = ()=>{ tasks=tasks.filter(t=>t.id!==id); saveTasks(); render(); };
+  if(el){ el.classList.add('removing'); setTimeout(doDelete,270); } else doDelete();
+}
+
+function clearCompleted() {
+  tasks = tasks.filter(t=>!t.done); saveTasks(); render();
+  showToast('🧹 Cleared completed missions.');
+}
+
+document.getElementById('clear-btn').addEventListener('click', clearCompleted);
+
+document.querySelectorAll('.filter-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    filter=btn.dataset.filter;
+    document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    render();
+  });
+});
+
+/* ═══════════════════════════════════════════════════════════════
+   DRAG & DROP
+═══════════════════════════════════════════════════════════════ */
+let dragSrcId = null;
+
+function initDragDrop() {
+  const list = document.getElementById('task-list');
+
+  list.addEventListener('dragstart', e=>{
+    const li = e.target.closest('.task-item');
+    if(!li) return;
+    dragSrcId = li.dataset.id;
+    li.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+  });
+
+  list.addEventListener('dragend', e=>{
+    document.querySelectorAll('.task-item').forEach(el=>{
+      el.classList.remove('dragging','drag-over');
+    });
+    dragSrcId = null;
+  });
+
+  list.addEventListener('dragover', e=>{
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    const li = e.target.closest('.task-item');
+    if(!li || li.dataset.id===dragSrcId) return;
+    document.querySelectorAll('.task-item').forEach(el=>el.classList.remove('drag-over'));
+    li.classList.add('drag-over');
+  });
+
+  list.addEventListener('dragleave', e=>{
+    const li = e.target.closest('.task-item');
+    if(li) li.classList.remove('drag-over');
+  });
+
+  list.addEventListener('drop', e=>{
+    e.preventDefault();
+    const li = e.target.closest('.task-item');
+    if(!li || !dragSrcId || li.dataset.id===dragSrcId) return;
+
+    /* Reorder in the tasks array */
+    const srcIdx  = tasks.findIndex(t=>t.id===dragSrcId);
+    const destIdx = tasks.findIndex(t=>t.id===li.dataset.id);
+    if(srcIdx===-1||destIdx===-1) return;
+
+    const [moved] = tasks.splice(srcIdx,1);
+    tasks.splice(destIdx,0,moved);
+    saveTasks();
+    render();
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   MAIN RENDER
+═══════════════════════════════════════════════════════════════ */
+function render() {
+  /* ── Stats ── */
+  const nDone    = tasks.filter(t=>t.done).length;
+  const nOverdue = tasks.filter(t=>!t.done&&isOverdue(t.dueDate)).length;
+  const pct      = tasks.length ? Math.round((nDone/tasks.length)*100) : 0;
+
+  document.getElementById('stat-total').textContent   = tasks.length;
+  document.getElementById('stat-done').textContent    = nDone;
+  document.getElementById('stat-overdue').textContent = nOverdue;
+  document.getElementById('stat-streak').textContent  = streak.currentStreak;
+  document.getElementById('web-fill').style.width     = pct+'%';
+  document.getElementById('web-pct').textContent      = pct+'%';
+
+  renderSidebarStreak();
+
+  /* ── Filter ── */
+  let visible = tasks;
+  if(filter==='active')  visible=tasks.filter(t=>!t.done);
+  if(filter==='done')    visible=tasks.filter(t=>t.done);
+  if(filter==='overdue') visible=tasks.filter(t=>!t.done&&isOverdue(t.dueDate));
+
+  const list = document.getElementById('task-list');
+
+  /* ── Empty state ── */
+  if(visible.length===0){
+    const msgs={
+      all:    ['🕷️','No missions yet','Deploy your first mission above, hero!'],
+      active: ['🎯','All missions complete!','Great work, Spider-Man!'],
+      done:   ['🏆','Nothing here yet','Complete a mission to see it here.'],
+      overdue:['✅','No overdue missions!','You\'re on top of everything!'],
+    };
+    const [ic,ti,su]=msgs[filter]||msgs.all;
+    list.innerHTML=`<li><div class="empty-state">
+      <div class="empty-icon">${ic}</div>
+      <div class="empty-title">${ti}</div>
+      <div class="empty-sub">${su}</div>
+    </div></li>`;
+    return;
+  }
+
+  /* ── Task cards ── */
+  list.innerHTML = visible.map((task,i)=>{
+    const od   = !task.done&&isOverdue(task.dueDate);
+    const dt   = !task.done&&isDueToday(task.dueDate);
+    const soon = !task.done&&isDueSoon(task.dueDate);
+
+    let cls = 'task-item';
+    if(task.done)  cls+=' done';
+    else if(od)    cls+=' overdue';
+    else if(dt)    cls+=' due-today';
+
+    let dueBadge='';
+    if(task.dueDate){
+      let bc='due-badge', lbl='📅 '+formatDate(task.dueDate);
+      if(od)        { bc+=' overdue'; lbl='🚨 Overdue · '+formatDate(task.dueDate); }
+      else if(dt)   { bc+=' today';   lbl='⚡ Due Today · '+formatDate(task.dueDate); }
+      else if(soon) { bc+=' soon';    lbl='🕐 Soon · '+formatDate(task.dueDate); }
+      dueBadge=`<span class="${bc}">${lbl}</span>`;
+    }
+
+    return `<li class="${cls}" data-id="${task.id}" draggable="true"
+        style="animation-delay:${i*30}ms">
+      <button class="check-btn" onclick="toggleTask('${task.id}')"
+        aria-label="${task.done?'Undo':'Complete'}">${task.done?'✓':''}</button>
+      <div class="task-content">
+        <div class="task-text">${escapeHtml(task.text)}</div>
+        <div class="task-meta">
+          <span class="task-tag tag-${task.tag}">${tagEmoji(task.tag)} ${task.tag}</span>
+          ${dueBadge}
+        </div>
+      </div>
+      <button class="del-btn" onclick="deleteTask('${task.id}')" aria-label="Delete">✕</button>
+    </li>`;
+  }).join('');
+
+  /* Re-init drag after innerHTML rebuild */
+  initDragDrop();
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SIDEBAR STREAK
+═══════════════════════════════════════════════════════════════ */
+function renderSidebarStreak() {
+  document.getElementById('sidebar-streak').textContent    = streak.currentStreak;
+  document.getElementById('sidebar-streak-msg').textContent = getStreakMessage(streak.currentStreak);
+  document.getElementById('big-streak').textContent        = streak.currentStreak;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   CALENDAR
+═══════════════════════════════════════════════════════════════ */
+let calYear  = new Date().getFullYear();
+let calMonth = new Date().getMonth();    // 0-based
+let calSelectedDate = null;
+
+function renderCalendar() {
+  const label  = document.getElementById('cal-month-label');
+  const grid   = document.getElementById('cal-days');
+  const months = ['January','February','March','April','May','June',
+                  'July','August','September','October','November','December'];
+  label.textContent = months[calMonth]+' '+calYear;
+
+  const today       = todayStr();
+  const firstDay    = new Date(calYear, calMonth, 1).getDay();  /* 0=Sun */
+  const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+  const daysInPrev  = new Date(calYear, calMonth, 0).getDate();
+
+  let cells = '';
+  /* Previous month padding */
+  for(let i=firstDay-1;i>=0;i--){
+    cells+=`<div class="cal-day other-month"><div class="cal-day-num">${daysInPrev-i}</div></div>`;
+  }
+  /* Current month */
+  for(let d=1;d<=daysInMonth;d++){
+    const dateStr=`${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const dayTasks=tasks.filter(t=>t.dueDate===dateStr);
+    const isToday=dateStr===today;
+    const isSel  =dateStr===calSelectedDate;
+
+    let dotHtml=dayTasks.slice(0,3).map(t=>{
+      const cls=t.done?'done-dot':isOverdue(t.dueDate)?'overdue-dot':'';
+      return `<span class="cal-task-dot ${cls}"></span>`;
+    }).join('');
+
+    cells+=`<div class="cal-day${isToday?' today':''}${isSel?' selected':''}"
+      data-date="${dateStr}" onclick="selectCalDate('${dateStr}')">
+      <div class="cal-day-num">${d}</div>
+      ${dotHtml}
+    </div>`;
+  }
+  /* Next month padding */
+  const total = firstDay+daysInMonth;
+  const rem   = total%7===0?0:7-(total%7);
+  for(let d=1;d<=rem;d++){
+    cells+=`<div class="cal-day other-month"><div class="cal-day-num">${d}</div></div>`;
+  }
+  grid.innerHTML=cells;
+
+  /* Re-render selected info if a date was previously selected */
+  if(calSelectedDate) showCalDateInfo(calSelectedDate);
+}
+
+function selectCalDate(dateStr) {
+  calSelectedDate=dateStr;
+  renderCalendar();
+  showCalDateInfo(dateStr);
+}
+
+function showCalDateInfo(dateStr) {
+  const info  = document.getElementById('cal-selected-info');
+  const title = document.getElementById('cal-selected-title');
+  const body  = document.getElementById('cal-selected-tasks');
+  info.style.display='block';
+  title.textContent='📅 '+formatDate(dateStr);
+
+  const dayTasks=tasks.filter(t=>t.dueDate===dateStr);
+  if(!dayTasks.length){
+    body.innerHTML=`<div class="cal-no-tasks">No missions scheduled for this day.</div>`;
+    return;
+  }
+  body.innerHTML=dayTasks.map(t=>{
+    const color=t.done?'var(--green)':isOverdue(t.dueDate)?'var(--sp-red)':'var(--sp-blue-bright)';
+    return `<div class="cal-task-item">
+      <span class="cal-dot-sm" style="background:${color}"></span>
+      <span style="${t.done?'text-decoration:line-through;opacity:0.5;':''}">${escapeHtml(t.text)}</span>
+      <span class="task-tag tag-${t.tag}" style="margin-left:auto">${tagEmoji(t.tag)} ${t.tag}</span>
+    </div>`;
+  }).join('');
+}
+
+document.getElementById('cal-prev').addEventListener('click',()=>{
+  calMonth--; if(calMonth<0){calMonth=11;calYear--;}
+  calSelectedDate=null;
+  document.getElementById('cal-selected-info').style.display='none';
+  renderCalendar();
+});
+document.getElementById('cal-next').addEventListener('click',()=>{
+  calMonth++; if(calMonth>11){calMonth=0;calYear++;}
+  calSelectedDate=null;
+  document.getElementById('cal-selected-info').style.display='none';
+  renderCalendar();
+});
+
+/* ═══════════════════════════════════════════════════════════════
+   HERO STATS
+═══════════════════════════════════════════════════════════════ */
+function renderStats() {
+  /* Streak & XP */
+  document.getElementById('big-streak').textContent     = streak.currentStreak;
+  document.getElementById('big-streak-msg').textContent = getStreakMessage(streak.currentStreak);
+
+  /* XP level bar (every 100 XP = 1 level) */
+  const xpInLevel = streak.xp % 100;
+  document.getElementById('xp-fill').style.width = xpInLevel+'%';
+  document.getElementById('xp-label-val').textContent   = xpInLevel+' / 100 (Total: '+streak.xp+' XP)';
+
+  /* Badges */
+  const wrap = document.getElementById('badges-wrap');
+  wrap.innerHTML = BADGES.map(b=>{
+    const earned = !!streak['badge_'+b.id];
+    return `<span class="badge ${earned?'earned':'locked'}" title="${b.desc}">
+      ${b.icon} ${b.label}
+    </span>`;
+  }).join('');
+
+  /* Daily log (last 7 days) */
+  const tbody=document.getElementById('daily-log-body');
+  const rows=[];
+  for(let i=6;i>=0;i--){
+    const d=new Date(); d.setDate(d.getDate()-i);
+    const ds=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    const n  =streak.dailyLog[ds]||0;
+    const lbl=d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+    const dot=n>0?`<span class="log-dot" style="background:var(--green)"></span>`:
+                  `<span class="log-dot" style="background:var(--text-muted)"></span>`;
+    rows.push(`<tr>
+      <td>${lbl}</td>
+      <td>${n} mission${n!==1?'s':''}</td>
+      <td>${dot}${n>0?'Active':'—'}</td>
+    </tr>`);
+  }
+  tbody.innerHTML=rows.join('');
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════════════════════════ */
+function escapeHtml(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function tagEmoji(t){ return {math:'📐',science:'🔬',english:'📖',history:'🏛',other:'📌'}[t]||'📌'; }
+
+/* ═══════════════════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════════════════ */
+loadTasks();
+loadStreak();
+checkStreakDecay();
+render();
+initDragDrop();
+
+/* ═══════════════════════════════════════════════════════════════
+   AI STUDY ASSISTANT — JavaScript Module
+   All logic is self-contained. Uses the Anthropic API via the
+   built-in fetch proxy (no external API key needed in artifacts).
+   Falls back to local NLP analysis if the API is unavailable.
+═══════════════════════════════════════════════════════════════ */
+
+/* ── State ── */
+let aiFileContent  = '';   // raw text from uploaded file
+let aiFileName     = '';   // display name
+let aiChatMessages = [];   // [{role:'user'|'assistant', content:''}]
+let aiIsThinking   = false;
+
+/* ── DOM refs (resolved lazily to avoid null errors on load) ── */
+const aiEl = id => document.getElementById(id);
+
+/* ══════════════════════════════════════════════════
+   FILE UPLOAD
+══════════════════════════════════════════════════ */
+document.getElementById('ai-file-input').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (file) aiHandleFile(file);
+  e.target.value = ''; // allow re-uploading same file
+});
+
+/* Drag-and-drop on the upload zone */
+const uploadZone = document.getElementById('ai-upload-zone');
+
+uploadZone.addEventListener('dragover', e => {
+  e.preventDefault();
+  uploadZone.classList.add('drag-active');
+});
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-active'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('drag-active');
+  const file = e.dataTransfer.files[0];
+  if (file) aiHandleFile(file);
+});
+
+/* ─────────────────────────────────────────────────────────────
+   FILE SIZE CONSTANTS
+   Hard limit: 10 MB.  Warning threshold: 5 MB (large-file path).
+───────────────────────────────────────────────────────────── */
+const AI_MAX_BYTES  = 10 * 1024 * 1024;   // 10 MB absolute cap
+const AI_WARN_BYTES =  5 * 1024 * 1024;   // 5 MB → show progress bar
+const AI_CHAR_CAP   = 120000;             // chars kept for AI context (~10 MB text)
+
+async function aiHandleFile(file) {
+  /* ── 1. Hard size check ── */
+  if (file.size > AI_MAX_BYTES) {
+    aiShowSizeWarning(file.size);
+    return;
+  }
+
+  /* ── 2. Show warning banner for large (>5 MB) files ── */
+  if (file.size > AI_WARN_BYTES) {
+    aiShowLargeFileWarning(file.size);
+  } else {
+    aiHideSizeWarning();
+  }
+
+  aiFileName = file.name;
+  const ext  = file.name.split('.').pop().toLowerCase();
+
+  /* ── 3. Switch UI to "reading" state ── */
+  aiSetReadingState(true, file.name, file.size);
+
+  try {
+    let raw = '';
+
+    if (ext === 'pdf') {
+      /* PDF: binary string + async PDF text extraction (non-blocking) */
+      raw = await aiReadFileAsync(file, 'binary');
+      raw = await aiExtractPdfTextAsync(raw);
+    } else {
+      /* Text files: read with progress tracking for large files */
+      raw = await aiReadFileWithProgress(file);
+    }
+
+    /* ── 4. Slice to char cap off the main thread (yields before heavy work) ── */
+    await aiYield();
+    aiFileContent  = raw.slice(0, AI_CHAR_CAP);
+    aiChatMessages = [];
+
+    /* ── 5. Restore UI, reveal sections ── */
+    aiSetReadingState(false, file.name, file.size);
+    aiRenderChat();
+    aiEl('ai-notes-section').style.display = 'block';
+    aiEl('ai-chat-section').style.display  = 'block';
+    aiEl('ai-notes-body').innerHTML        = '';
+    aiGenerateNotes();
+    showToast('📄 File loaded: ' + file.name + ' (' + aiFormatBytes(file.size) + ')');
+
+  } catch (err) {
+    aiSetReadingState(false, file.name, file.size);
+    showToast('❌ Could not read file: ' + (err.message || 'unknown error'));
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   READING STATE  — loading overlay inside upload zone
+───────────────────────────────────────────────────────────── */
+function aiSetReadingState(isReading, fileName, fileSize) {
+  const inner   = aiEl('ai-upload-inner');
+  const fileBar = aiEl('ai-file-bar');
+  const loader  = aiEl('ai-read-loader');
+
+  if (isReading) {
+    /* Hide both normal states, show loader */
+    inner.style.display   = 'none';
+    fileBar.style.display = 'none';
+    loader.style.display  = 'flex';
+    aiEl('ai-read-loader-name').textContent = fileName;
+    aiEl('ai-read-loader-size').textContent = aiFormatBytes(fileSize);
+    aiEl('ai-read-progress-fill').style.width = '0%';
+  } else {
+    /* Reading done — hide loader, show file bar */
+    loader.style.display  = 'none';
+    fileBar.style.display = 'flex';
+    aiEl('ai-file-name').textContent = fileName;
+    aiEl('ai-file-size').textContent = aiFormatBytes(fileSize);
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   SIZE WARNING HELPERS
+───────────────────────────────────────────────────────────── */
+function aiShowSizeWarning(size) {
+  const warn = aiEl('ai-size-warning');
+  warn.style.display = 'flex';
+  aiEl('ai-size-warn-msg').textContent =
+    `File is ${aiFormatBytes(size)} — exceeds the 10 MB limit. ` +
+    `Try exporting a shorter excerpt or splitting the document.`;
+  /* Shake the upload zone */
+  const zone = aiEl('ai-upload-zone');
+  zone.animate(
+    [{transform:'translateX(0)'},{transform:'translateX(-6px)'},
+     {transform:'translateX(6px)'},{transform:'translateX(-4px)'},{transform:'translateX(0)'}],
+    {duration:320,easing:'ease'}
+  );
+}
+
+function aiShowLargeFileWarning(size) {
+  const warn = aiEl('ai-size-warning');
+  warn.style.display = 'flex';
+  aiEl('ai-size-warn-msg').textContent =
+    `Large file (${aiFormatBytes(size)}) — reading may take a moment. ` +
+    `Only the first 120,000 characters will be used for AI context.`;
+}
+
+function aiHideSizeWarning() {
+  aiEl('ai-size-warning').style.display = 'none';
+}
+
+/* ─────────────────────────────────────────────────────────────
+   NON-BLOCKING FILE READ WITH PROGRESS
+   Uses streaming Blob.slice() for large files so the main
+   thread yields periodically and the progress bar animates.
+───────────────────────────────────────────────────────────── */
+async function aiReadFileWithProgress(file) {
+  const CHUNK = 512 * 1024; // 512 KB chunks
+  const total = file.size;
+
+  /* Small files: read in one shot (fast path) */
+  if (total <= CHUNK) {
+    aiEl('ai-read-progress-fill').style.width = '80%';
+    const result = await aiReadFileAsync(file, 'text');
+    aiEl('ai-read-progress-fill').style.width = '100%';
+    return result;
+  }
+
+  /* Large files: chunked read with progress updates */
+  let offset = 0;
+  let accumulated = '';
+
+  while (offset < total) {
+    const slice = file.slice(offset, offset + CHUNK);
+    const chunk = await aiReadFileAsync(slice, 'text');
+    accumulated += chunk;
+    offset += CHUNK;
+
+    /* Update progress bar */
+    const pct = Math.min(95, Math.round((offset / total) * 100));
+    aiEl('ai-read-progress-fill').style.width = pct + '%';
+
+    /* Yield to browser — keeps UI responsive between chunks */
+    await aiYield();
+
+    /* Stop once we have enough characters (no point reading further) */
+    if (accumulated.length >= AI_CHAR_CAP) break;
+  }
+
+  aiEl('ai-read-progress-fill').style.width = '100%';
+  return accumulated;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   PROMISIFIED FileReader  (single read operation)
+───────────────────────────────────────────────────────────── */
+function aiReadFileAsync(blob, mode) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload  = e => resolve(e.target.result);
+    reader.onerror = () => reject(new Error('FileReader error'));
+    reader.onprogress = e => {
+      if (e.lengthComputable) {
+        const pct = Math.round((e.loaded / e.total) * 90);
+        const bar = aiEl('ai-read-progress-fill');
+        if (bar) bar.style.width = pct + '%';
+      }
+    };
+    if (mode === 'binary') reader.readAsBinaryString(blob);
+    else                   reader.readAsText(blob);
+  });
+}
+
+/* ─────────────────────────────────────────────────────────────
+   YIELD HELPER  — lets browser paint/handle events between tasks
+───────────────────────────────────────────────────────────── */
+function aiYield() {
+  return new Promise(resolve => setTimeout(resolve, 0));
+}
+
+/* ─────────────────────────────────────────────────────────────
+   PDF TEXT EXTRACTION  (async, chunked to avoid long tasks)
+───────────────────────────────────────────────────────────── */
+async function aiExtractPdfTextAsync(binary) {
+  /* Run extraction in batches with yields to stay non-blocking */
+  const BATCH = 50000; // chars per batch
+  let out = '';
+  let pos = 0;
+
+  while (pos < binary.length) {
+    const slice = binary.slice(pos, pos + BATCH);
+
+    /* Extract parenthesised strings (PDF text objects) */
+    const matches = slice.match(/\(([^\)]{2,})\)/g) || [];
+    for (const m of matches) {
+      const s = m.slice(1, -1).replace(/\\n/g, '\n').replace(/\\t/g, ' ');
+      if (/[a-zA-Z]{2,}/.test(s)) out += s + ' ';
+    }
+
+    /* Also grab raw printable runs */
+    out += slice.replace(/[^\x20-\x7E\n\r\t]/g, ' ').replace(/ {3,}/g, ' ');
+
+    pos += BATCH;
+    await aiYield(); // yield between batches
+  }
+
+  return out.trim() ||
+    '[Could not extract text from this PDF. Try a text-based PDF or paste content as .txt]';
+}
+
+function aiFormatBytes(bytes) {
+  if (bytes < 1024)      return bytes + ' B';
+  if (bytes < 1048576)   return (bytes/1024).toFixed(1) + ' KB';
+  return (bytes/1048576).toFixed(1) + ' MB';
+}
+
+function aiClearFile() {
+  aiFileContent  = '';
+  aiFileName     = '';
+  aiChatMessages = [];
+  /* Reset all upload zone states */
+  aiEl('ai-file-bar').style.display     = 'none';
+  aiEl('ai-read-loader').style.display  = 'none';
+  aiEl('ai-upload-inner').style.display = 'flex';
+  aiEl('ai-size-warning').style.display = 'none';
+  /* Reset progress bar for next upload */
+  aiEl('ai-read-progress-fill').style.width = '0%';
+  /* Hide content sections */
+  aiEl('ai-notes-section').style.display = 'none';
+  aiEl('ai-chat-section').style.display  = 'none';
+  aiEl('ai-notes-body').innerHTML        = '';
+  aiRenderChat();
+}
+
+/* ══════════════════════════════════════════════════
+   NOTE GENERATION  (calls Claude API)
+══════════════════════════════════════════════════ */
+async function aiGenerateNotes() {
+  if (!aiFileContent) return;
+
+  /* Show thinking */
+  aiEl('ai-notes-thinking').style.display = 'flex';
+  aiEl('ai-notes-body').innerHTML = '';
+
+  const prompt = `You are an expert study assistant. Analyse the following document and produce structured study notes in this EXACT format:
+
+## OVERVIEW
+One concise paragraph (3-5 sentences) summarising the entire document.
+
+## KEY TOPICS
+List 4-8 important topics or headings found in the document. For each, write one sentence explaining it.
+
+## KEY POINTS
+List 8-15 of the most important facts, definitions, or concepts as bullet points. Be specific and informative.
+
+## IMPORTANT TERMS
+List up to 8 key terms with brief definitions (one line each).
+
+## QUICK SUMMARY
+End with 2-3 sentences a student should memorise.
+
+Be concise, clear, and factual. Base everything strictly on the document content.
+
+DOCUMENT:
+"""
+${aiFileContent.slice(0, 12000)}
+"""`;
+
+  let notesText = '';
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await resp.json();
+    notesText = data.content?.map(b => b.text || '').join('') || '';
+  } catch(e) {
+    notesText = '';
+  }
+
+  /* Fallback: local extraction if API unavailable */
+  if (!notesText.trim()) {
+    notesText = aiLocalNotes(aiFileContent);
+  }
+
+  aiEl('ai-notes-thinking').style.display = 'none';
+  aiRenderNotes(notesText);
+  aiRenderChips(); // refresh quick-question chips
+}
+
+/* ── Render markdown-ish notes into styled HTML ── */
+function aiRenderNotes(text) {
+  const body = aiEl('ai-notes-body');
+  const lines = text.split('\n');
+  let html = '';
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) { html += '<div style="height:6px"></div>'; continue; }
+
+    /* ## heading → section header */
+    if (line.startsWith('## ')) {
+      const title = line.slice(3);
+      const icons = {
+        'OVERVIEW':'🕸️','KEY TOPICS':'🗂️','KEY POINTS':'⚡',
+        'IMPORTANT TERMS':'📖','QUICK SUMMARY':'🎯'
+      };
+      const icon = Object.entries(icons).find(([k])=>title.toUpperCase().includes(k))?.[1] || '📌';
+      html += `<div class="ai-note-h1">${icon} ${aiEsc(title)}</div>`;
+      continue;
+    }
+
+    /* ### heading */
+    if (line.startsWith('### ')) {
+      html += `<div class="ai-note-h2">${aiEsc(line.slice(4))}</div>`;
+      continue;
+    }
+
+    /* Bullet point */
+    if (line.startsWith('- ') || line.startsWith('• ') || line.startsWith('* ')) {
+      const content = line.slice(2);
+      /* Check if it's a term: definition (contains " - " or ": ") */
+      if (/^[A-Z][^:]{1,40}:\s/.test(content) || /^[A-Z][^-]{1,40} - /.test(content)) {
+        html += `<div class="ai-note-def">${aiEsc(content)}</div>`;
+      } else {
+        html += `<div class="ai-note-point"><span class="ai-note-bullet"></span><span>${aiEsc(content)}</span></div>`;
+      }
+      continue;
+    }
+
+    /* Numbered list */
+    if (/^\d+\.\s/.test(line)) {
+      const content = line.replace(/^\d+\.\s/, '');
+      html += `<div class="ai-note-point"><span class="ai-note-bullet"></span><span>${aiEsc(content)}</span></div>`;
+      continue;
+    }
+
+    /* Default: paragraph / summary text */
+    html += `<div class="ai-note-summary">${aiEsc(line)}</div>`;
+  }
+
+  body.innerHTML = html || '<div class="ai-note-summary">Notes generated. Scroll to read.</div>';
+
+  /* Stats strip at top */
+  const wordCount    = aiFileContent.split(/\s+/).filter(Boolean).length;
+  const sentCount    = (aiFileContent.match(/[.!?]+/g)||[]).length;
+  const paraCount    = aiFileContent.split(/\n\s*\n/).filter(Boolean).length;
+  const statsHtml = `
+    <div class="ai-note-stats">
+      <div class="ai-note-stat"><div class="ai-note-stat-num">${wordCount.toLocaleString()}</div><div class="ai-note-stat-lbl">Words</div></div>
+      <div class="ai-note-stat"><div class="ai-note-stat-num">${sentCount.toLocaleString()}</div><div class="ai-note-stat-lbl">Sentences</div></div>
+      <div class="ai-note-stat"><div class="ai-note-stat-num">${paraCount.toLocaleString()}</div><div class="ai-note-stat-lbl">Paragraphs</div></div>
+      <div class="ai-note-stat"><div class="ai-note-stat-num">${Math.ceil(wordCount/200)}</div><div class="ai-note-stat-lbl">Min read</div></div>
+    </div>`;
+  body.insertAdjacentHTML('afterbegin', statsHtml);
+}
+
+/* ── Fallback local note generator (no API) ── */
+function aiLocalNotes(text) {
+  const sentences = text.match(/[^.!?\n]+[.!?]/g) || [];
+  const words     = text.toLowerCase().split(/\W+/).filter(w=>w.length>4);
+
+  /* Word frequency */
+  const freq = {};
+  for (const w of words) freq[w] = (freq[w]||0)+1;
+  const topWords = Object.entries(freq)
+    .sort((a,b)=>b[1]-a[1])
+    .slice(0,12)
+    .map(([w])=>w);
+
+  /* Pick key sentences (those containing top words) */
+  const scored = sentences.map(s=>{
+    const sl = s.toLowerCase();
+    return { s, score: topWords.filter(w=>sl.includes(w)).length };
+  }).sort((a,b)=>b.score-a.score);
+
+  const keyPoints = scored.slice(0,10).map(x=>x.s.trim());
+
+  /* Simple paragraphs for overview */
+  const paras = text.split(/\n\n+/).filter(p=>p.trim().length>40);
+  const overview = paras.slice(0,2).map(p=>p.trim().replace(/\n/g,' ')).join(' ');
+
+  return [
+    '## OVERVIEW',
+    overview.slice(0,500) || 'See key points below.',
+    '',
+    '## KEY POINTS',
+    ...keyPoints.map(p=>`- ${p.slice(0,200)}`),
+    '',
+    '## IMPORTANT TERMS',
+    ...topWords.slice(0,8).map(w=>`- ${w.charAt(0).toUpperCase()+w.slice(1)}: appears ${freq[w]} times in the document.`),
+    '',
+    '## QUICK SUMMARY',
+    `This document contains ${Math.round(text.split(/\s+/).length)} words across ${paras.length} sections. Focus on the key points highlighted above.`
+  ].join('\n');
+}
+
+/* ══════════════════════════════════════════════════
+   CHAT / DOUBT ASSISTANT
+══════════════════════════════════════════════════ */
+document.getElementById('ai-chat-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); aiSendMessage(); }
+});
+
+async function aiSendMessage() {
+  const input = aiEl('ai-chat-input');
+  const q     = input.value.trim();
+  if (!q || aiIsThinking) return;
+
+  input.value = '';
+  aiIsThinking = true;
+  aiEl('ai-send-btn').disabled = true;
+
+  /* Add user message */
+  aiChatMessages.push({ role: 'user', content: q });
+  aiRenderChat();
+
+  /* Add typing bubble */
+  const typingId = 'ai-typing-' + Date.now();
+  aiAddTypingBubble(typingId);
+
+  /* Build messages array for the API */
+  const systemMsg = `You are a helpful study assistant. You have access to the following study document. Answer student questions accurately and clearly, referencing the document where possible. Be concise but thorough. If the answer is not in the document, say so and give general knowledge.
+
+DOCUMENT ("""${aiFileContent.slice(0,10000)}""")`;
+
+  const apiMessages = aiChatMessages.map(m => ({ role: m.role, content: m.content }));
+
+  let answer = '';
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: systemMsg,
+        messages: apiMessages
+      })
+    });
+    const data = await resp.json();
+    answer = data.content?.map(b=>b.text||'').join('') || '';
+  } catch(e) {
+    answer = '';
+  }
+
+  /* Fallback: local keyword-based response */
+  if (!answer.trim()) {
+    answer = aiLocalAnswer(q, aiFileContent);
+  }
+
+  /* Remove typing bubble, add real response */
+  const tb = document.getElementById(typingId);
+  if (tb) tb.remove();
+
+  aiChatMessages.push({ role: 'assistant', content: answer });
+  aiRenderChat();
+  aiIsThinking = false;
+  aiEl('ai-send-btn').disabled = false;
+  input.focus();
+}
+
+/* ── Local fallback answer generator ── */
+function aiLocalAnswer(question, text) {
+  const qLow  = question.toLowerCase();
+  const words  = qLow.split(/\W+/).filter(w=>w.length>3);
+
+  /* Find sentences in the document containing question keywords */
+  const sentences = text.match(/[^.!?\n]{20,}[.!?]/g) || [];
+  const matches   = sentences
+    .map(s => ({ s, score: words.filter(w=>s.toLowerCase().includes(w)).length }))
+    .filter(x=>x.score>0)
+    .sort((a,b)=>b.score-a.score)
+    .slice(0,4)
+    .map(x=>x.s.trim());
+
+  if (matches.length) {
+    return `Based on your document:\n\n${matches.join('\n\n')}\n\n*Note: This is extracted from your uploaded content. Upload more context for detailed explanations.*`;
+  }
+
+  /* Generic fallback templates */
+  if (/what is|define|meaning of/.test(qLow)) {
+    return `I couldn't find a direct definition for "${question}" in your document. Try rephrasing, or check if the term appears in a different form in your file.`;
+  }
+  if (/how|why|explain/.test(qLow)) {
+    return `The document doesn't seem to explicitly address "${question}". Based on general knowledge: this would typically involve understanding the core concepts in your study material. Could you point me to a specific section you're unsure about?`;
+  }
+  return `I searched your document but couldn't find a strong match for: "${question}". Try asking about specific terms or topics that appear in the document. The AI API may also be unavailable — try again shortly.`;
+}
+
+/* ── Render full chat history ── */
+function aiRenderChat() {
+  const hist = aiEl('ai-chat-history');
+  if (!hist) return;
+
+  if (aiChatMessages.length === 0) {
+    hist.innerHTML = `<div class="ai-chat-empty">
+      <div class="ai-chat-empty-icon">🕸️</div>
+      <div>Ask anything about your uploaded document…</div>
+    </div>`;
+    return;
+  }
+
+  hist.innerHTML = aiChatMessages.map(m => `
+    <div class="ai-msg ${m.role === 'user' ? 'user' : 'bot'}">
+      <div class="ai-msg-avatar">${m.role==='user' ? '🧑' : '🕷️'}</div>
+      <div class="ai-msg-bubble">${aiFormatBubble(m.content)}</div>
+    </div>`).join('');
+
+  /* Scroll to bottom */
+  hist.scrollTop = hist.scrollHeight;
+}
+
+/* Format AI response text: newlines → <br>, **bold** → <strong> */
+function aiFormatBubble(text) {
+  return aiEsc(text)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n/g, '<br>');
+}
+
+function aiAddTypingBubble(id) {
+  const hist = aiEl('ai-chat-history');
+  const el   = document.createElement('div');
+  el.className = 'ai-msg bot typing';
+  el.id = id;
+  el.innerHTML = `
+    <div class="ai-msg-avatar">🕷️</div>
+    <div class="ai-msg-bubble">
+      <span class="ai-think-dot"></span>
+      <span class="ai-think-dot"></span>
+      <span class="ai-think-dot"></span>
+    </div>`;
+  hist.appendChild(el);
+  hist.scrollTop = hist.scrollHeight;
+}
+
+function aiClearChat() {
+  aiChatMessages = [];
+  aiRenderChat();
+}
+
+/* ── Quick-question chips based on document content ── */
+function aiRenderChips() {
+  const wrap = aiEl('ai-chips');
+  if (!wrap || !aiFileContent) return;
+
+  /* Pull nouns/topics from top words for chips */
+  const words = aiFileContent.toLowerCase().split(/\W+/).filter(w=>w.length>5);
+  const freq  = {};
+  for (const w of words) freq[w] = (freq[w]||0)+1;
+  const topics = Object.entries(freq)
+    .sort((a,b)=>b[1]-a[1])
+    .slice(0,5)
+    .map(([w])=> w.charAt(0).toUpperCase()+w.slice(1));
+
+  const templates = [
+    w => `What is ${w}?`,
+    w => `Explain ${w} in simple terms`,
+    w => `Why is ${w} important?`,
+  ];
+
+  const chips = topics.slice(0,4).map((topic,i) =>
+    templates[i % templates.length](topic)
+  );
+  chips.unshift('Summarise this document');
+
+  wrap.innerHTML = chips.map(q =>
+    `<button class="ai-chip" onclick="aiChipClick(${JSON.stringify(q)})">${aiEsc(q)}</button>`
+  ).join('');
+}
+
+function aiChipClick(q) {
+  const input = aiEl('ai-chat-input');
+  input.value = q;
+  aiSendMessage();
+}
+
+/* ── Utility: safe HTML escape ── */
+function aiEsc(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
+HTMLEOF
